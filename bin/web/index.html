@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>个人博客</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f5f7fb;margin:0;color:#111827}
+.wrap{max-width:980px;margin:0 auto;padding:24px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:18px;margin-bottom:14px;cursor:pointer}
+.meta{color:#6b7280;font-size:13px;margin-top:10px}
+.title{font-size:30px;margin-bottom:4px}
+.top{display:flex;justify-content:space-between;align-items:center}
+a{color:#2563eb;text-decoration:none}
+#detail{display:none;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:24px;margin-top:18px}
+#detailContent img{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1 class="title">公开博客</h1>
+    <a href="/admin">进入管理界面</a>
+  </div>
+  <div id="list"></div>
+  <div id="detail">
+    <h2 id="detailTitle"></h2>
+    <div class="meta" id="detailMeta"></div>
+    <hr />
+    <div id="detailContent"></div>
+  </div>
+</div>
+<script>
+const listEl = document.getElementById('list')
+const detailEl = document.getElementById('detail')
+const detailTitle = document.getElementById('detailTitle')
+const detailMeta = document.getElementById('detailMeta')
+const detailContent = document.getElementById('detailContent')
+function fmt(value){return value ? new Date(value).toLocaleString() : '-'}
+async function loadPosts(){
+  const res = await fetch('/api/public/posts')
+  const data = await res.json()
+  const posts = Array.isArray(data.posts) ? data.posts : []
+  listEl.innerHTML = ''
+  if (!posts.length) {
+    listEl.innerHTML = '<div class="card">暂无可展示博客</div>'
+    return
+  }
+  posts.forEach(function(post){
+    const card = document.createElement('div')
+    card.className = 'card'
+    card.innerHTML = '<h3>' + post.title + '</h3><p>' + (post.summary || '') + '</p><div class="meta">发布时间：' + fmt(post.publishedAt) + ' ｜ 修改时间：' + fmt(post.updatedAt) + '</div>'
+    card.onclick = function(){openPost(post.postId)}
+    listEl.appendChild(card)
+  })
+}
+async function openPost(postId){
+  const res = await fetch('/api/public/posts/' + encodeURIComponent(postId))
+  if (!res.ok) return
+  const data = await res.json()
+  detailTitle.textContent = data.title || ''
+  detailMeta.textContent = '发布时间：' + fmt(data.publishedAt) + ' ｜ 修改时间：' + fmt(data.updatedAt)
+  detailContent.innerHTML = data.content || ''
+  detailEl.style.display = 'block'
+  window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'})
+}
+loadPosts()
+</script>
+</body>
+</html>
